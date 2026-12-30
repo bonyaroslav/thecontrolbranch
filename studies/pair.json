@@ -1,0 +1,15 @@
+{
+  "suite": "csharp-fixes-v1",
+  "cases": [],
+  "models": [],
+  "rounds": 1,
+  "timeout_s": 1800,
+  "context_tokens": null,
+  "harness": "OpenCode",
+  "harness_version": null,
+  "engine": "llama.cpp",
+  "engine_revision": null,
+  "sdk_version": null,
+  "shared_settings": null,
+  "sandbox": null
+}
