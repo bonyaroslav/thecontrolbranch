@@ -5,7 +5,7 @@ Keep this public checkout usable on its own. The owner selects cases and authori
 Read only what the task requires.
 
 - Implementation — use README.md, the relevant study and applicable PROTOCOL.md sections.
-- Before execution — read PREFLIGHT.md, PROTOCOL.md and the approved plan. Apply the isolation checks for the current stage. Stop on any failed prerequisite.
+- Before execution — read the approved plan and the relevant sections of PROTOCOL.md. Apply the safety checks for the current stage. Stop on any failed prerequisite.
 - Grading — verify test discovery, exits, expected assertions, regressions and the patch itself.
 - Reporting — include prior work, settings, all outcomes, limitations and portable reproduction steps.
 

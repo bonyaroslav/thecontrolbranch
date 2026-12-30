@@ -1,29 +1,65 @@
-# Bug repair protocol · draft 2
+# Bug repair protocol · draft 3
 
-Complete the [host and evaluation checks](PREFLIGHT.md) at the corresponding stage. The first step applies to dependency restore and baseline tests too.
+Use the checks for the approved stage only. Record the date, host, outcome and evidence for each applicable check in the study record. Link to these rules instead of copying them. Recheck affected controls after changes to the image, harness, model settings or permissions. Stop if a required check fails or lacks evidence.
 
-## Before scoring
+## Safety and isolation
 
-1. In a separate environment pin the .NET SDK, framework, dependencies and test command. Restore dependencies in advance. Run the existing suite on each base and require a clean baseline.
-2. Extract **only the upstream test file diff** between the exact base and PR head for each case. Apply it to the base. Confirm the named tests are discovered and fail for the reported reason. Build errors or missing tests disqualify the case. Verify that the PR head passes the same tests and the existing suite. Save test reports and counts.
-3. Freeze the prompts, test patches, checksums, configuration and rules before scoring. Keep full commit IDs. Record the date of the model revision and any possible exposure to public fixes.
-4. Use a fresh isolated workspace and session for every attempt. Give the agent just a history-free base snapshot, the instructions below and the case prompt. Keep this study directory, upstream remotes, tests added by the fix, other attempts and host credentials outside its reach. Block external network access for the local agent and build processes. Allow only the designated inference endpoint. Test the boundaries before scoring.
+**A · Built-in rehearsal only.** Follow the [Windows checkpoint](README.md#first-checkpoint-on-windows) once after approval. Verify the local engine and cached image first. The toy checks selected container constraints. Passing it gives no clearance to build third-party code or start an agent.
 
-## Shared instruction
+**B · Before opening, restoring or building third-party code**
+
+- Confirm scope and pinned inputs. Inspect project files as text first. Keep restore and builds off the personal host. Prepare dependencies in a separate disposable environment with restricted sources and no personal credentials. Freeze dependencies and use offline restore or verified pre-restored assets.
+- Inspect the effective sandbox configuration and test a harmless fixture first. Require a fresh non-root user, read-only root, disposable writable work and temporary storage, a timeout and CPU, memory, process and disk limits. Exclude host mounts, inherited secrets, SSH forwarding, privileged mode, shared namespaces, device access and the Docker socket. Use a disposable VM if stronger isolation is needed.
+- Use dummy markers to check that a host-only file, private variable and previous run marker are absent. Verify work is writable and root is read-only. Confirm the same external test endpoint is reachable from the control environment and blocked from the sandbox.
+
+Example Linux-container options for an **offline verifier** using a prepared image with non-root UID 10001. Adjust resources and temporary paths for the project, record actual values and inspect them. These options alone do not provide the source, dependencies, disk budget or timeout.
+
+    --network none --read-only --user 10001:10001 --cap-drop ALL
+    --security-opt no-new-privileges --pids-limit 256 --cpus 4 --memory 6g
+    --tmpfs /tmp:rw,size=512m --tmpfs /work:rw,uid=10001,gid=10001,size=2g
+
+**C · Before giving an agent access**
+
+- Separate controller, agent and offline grader. Only the controller holds the study and answers. Give the agent a history-free base, the shared instruction and the case prompt. Exclude remotes, revealing release notes, hidden tests, other attempts and host credentials. Record filtering. Inspect repository instructions as untrusted text and disable unapproved configuration, plugins, MCP, hooks and background services.
+- Keep local inference on the host. A network-disabled container cannot call it directly. For [GitHub Copilot](studies/003-macos-copilot/README.md#cloud-preflight), complete the cloud checks first. Restrict the relay to the approved model API. Exclude redirects, arbitrary destinations, files and management routes. Keep builds offline.
+- On a toy task, prove the allowed request works and access to a second service, the internet, host services and private markers fails. Verify reading, editing, testing and patch transfer. Confirm timeout stops the entire workspace and child processes. Stop if these boundaries cannot be demonstrated.
+
+## Preparing a regression
+
+1. Record the repository, full base and PR head commit IDs and selection rationale. Pin the image digest, SDK, framework, dependencies, test runner and offline command. Use one test target. Save fresh reports, counts and process exits for each invocation.
+2. Run the existing suite twice on clean base copies. Require consistent discovery, outcomes and skips with no failures. Stop on instability.
+3. Extract and hash the upstream test changes separately from the production repair. Apply only the tests to the base. With an empty production patch, verify the named tests run and fail on the intended assertion. Build errors and missing tests disqualify the case.
+4. Verify the PR head passes the hidden and original tests. Replay the known fix through the same export and import route as an agent patch and require both suites to pass. Check that capture retains a new source file and rejects a test edit. See [TRX verification](README.md#check-the-first-net-regression).
+
+## Running the agent
+
+Before scoring, freeze the case, prompt, hidden checks, hashes, rules, model files or provider ID, versions, settings, tool permissions, attempt count and time limit. Record the model revision date and possible exposure to the public fix. Agree on the release order before freezing a shared case.
+
+Use a fresh workspace, home, private OpenCode server and session per attempt with a standard warm-up and no shared writable cache. Keep external network access blocked for local agents and builds. Allow only the approved inference relay for the agent. Check observed settings against the plan. Record truncation, retries, tool errors, partial offload, emulation and interventions. Preserve the complete diff, new files and logs before discarding the workspace.
+
+### Shared instruction
 
 > Fix the reported bug in production C# code. You may inspect the repository and run existing tests. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
 
 ## Grading
 
-- Capture the complete change set, including new files. Review paths and reject out-of-scope edits. Evaluate in a second clean sandbox with the hidden checks and original tests. Never run untrusted changes with host credentials.
-- Mark **pass** only if the expected tests actually ran and passed, all baseline tests still pass and human review finds no hardcoded example, bypass or unrelated change. Keep test verdict and review verdict separate. A different implementation from upstream can pass.
-- Other outcomes are **fail**, **timeout**, **blocked** (agent or tool failure), **no_fit** (configuration cannot load) and **infra** (independent environment outage). Count timeouts and agent errors in the denominator. Report no_fit as a feasibility failure, separately from attempts that reached the agent. Preserve infra rows and replacement links in the audit log. Never silently reroll a bad patch.
-- Report first-attempt outcomes and successes out of the planned attempts for each case. Report elapsed time for every run. Repeats of one bug remain one case. Distinguish observed failure stages from guesses about the cause.
+- Inspect the complete patch before execution. Allow only reviewed regular production source files in scope. Reject symlinks, out-of-tree paths and changes to tests, builds or dependencies.
+- Grade in a separate clean offline sandbox with protected hidden and original tests. Check process exit, report freshness, discovery, assertions and baseline inventory. Treat program-generated reports as untrusted. Record extra boundary checks.
+- Record test and human verdicts separately. A **pass** requires all expected tests and original passing tests to pass, plus human review for hardcoded examples, bypasses and unrelated changes. Alternative correct implementations qualify.
+- Other outcomes are **fail**, **timeout**, **blocked** (agent or tool failure), **no_fit** (configuration cannot load) and **infra** (independent outage). Keep every attempt. Link any approved replacement to the original outage. Never silently reroll.
 
-## Reuse and publication
+## Reporting and reproduction
 
-Freeze the suite before TCB-001. Repeat it on the Mac in TCB-002 with fresh sessions. Record any hardware-specific change. Time spent running tools or building projects counts towards the end-to-end time. When TCB-002 begins, start with one common task. TCB-001 can be published first. If one machine cannot load the configuration, keep that finding and label any reduced configuration as a separate test.
+Report first attempts, successes per planned attempts, elapsed times, missing data and all outcomes. Include timeouts and agent errors in the denominator. Report load failures separately from attempts reaching the agent. Count repeats as one case. Distinguish the observed failure stage from a suspected cause.
 
-Publish a short table with denominators, one inspected patch, one limitation and a link to the tagged evidence. Remove secrets, personal paths and private material. Check upstream redistribution terms before including patches. Keep a private evidence copy.
+Reuse frozen inputs across hosts. Record hardware changes and keep reduced configurations separate. Compare timings only for paired passes and state their count. A PR date alone cannot establish training independence.
 
-Method references: [SWE-bench experiments](https://github.com/SWE-bench/experiments), [LiveCodeBench releases](https://github.com/LiveCodeBench/LiveCodeBench), [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), [OpenCode CLI](https://opencode.ai/docs/cli/).
+Replay grading from a clean folder without the model, or verify failure evidence if no patch exists. Publish only after review and approval. Include a short table, prior work, one inspected patch or failure, limitations, replay steps and tagged evidence. Remove secrets and personal paths, check redistribution rights and keep a private evidence copy.
+
+For a shared case, we propose publishing methods first and withholding identifying details, prompts, tests and patches until all planned attempts finish or the owner closes the remaining studies. This limits exposure through our own reports. The upstream fix is already public.
+
+## References
+
+Safety and setup — [Microsoft build safety](https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild-security-best-practices), [NuGet restore](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-restore), [Docker networking](https://docs.docker.com/engine/network/drivers/none/), [Docker security](https://docs.docker.com/engine/security/), [OpenCode CLI and server](https://opencode.ai/docs/cli/), [project configuration](https://opencode.ai/docs/config/).
+
+Method and publishing — [SWE-bench experiments](https://github.com/SWE-bench/experiments), [LiveCodeBench releases](https://github.com/LiveCodeBench/LiveCodeBench), [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).

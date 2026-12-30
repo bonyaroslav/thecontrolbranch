@@ -28,13 +28,17 @@ def script(rule, weights):
         f'{{ System.Console.WriteLine("FAIL {w}"); return 1; }}' for w in weights
     )
     return f"""set -eu
-test "$(id -u)" != 0
-test ! -e /var/run/docker.sock
-test -z "${{TRIAL_HOST_ONLY:-}}"
-test "$(ls /sys/class/net)" = lo
-test ! -e /work/previous
-test "$(awk '$2=="/" {{print substr($4,1,2)}}' /proc/mounts)" = ro
-touch /work/previous
+fail() {{
+    echo "Isolation check failed: $1" >&2
+    exit 1
+}}
+test "$(id -u)" = 10001 || fail "expected UID 10001"
+test ! -e /var/run/docker.sock || fail "Docker socket visible"
+test -z "${{TRIAL_HOST_ONLY:-}}" || fail "host marker visible"
+test "$(ls /sys/class/net)" = lo || fail "expected only loopback"
+test ! -e /work/previous || fail "previous run marker visible"
+test "$(awk '$2=="/" {{print substr($4,1,2)}}' /proc/mounts)" = ro || fail "expected read-only root"
+touch /work/previous || fail "cannot write to /work"
 cat > Toy.csproj <<'EOF'
 {PROJECT}
 EOF
@@ -55,7 +59,7 @@ exec dotnet bin/Debug/net10.0/Toy.dll
 
 def run():
     image = subprocess.check_output(
-        ["docker", "image", "inspect", "--format", "{{.Id}}", IMAGE], text=True
+        ["docker", "image", "inspect", "--format", "{{.Id}}", IMAGE], text=True, timeout=15
     ).strip()
     print(IMAGE, image, flush=True)
     for label, rule, weights, expected in CASES:

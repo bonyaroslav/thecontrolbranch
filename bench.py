@@ -156,7 +156,7 @@ def main():
             print("Offline records only. Live isolation has not been verified by this tool.")
             print(f'{len(plan["cases"])} cases, {len(plan["models"])} model configurations')
             if not plan["cases"]:
-                print("Awaiting owner-supplied cases. See PREFLIGHT.md before execution.")
+                print("Awaiting owner-supplied cases. See PROTOCOL.md before execution.")
             elif not plan["models"]:
                 print("Next: select one model and pin its files.")
             else:
