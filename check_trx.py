@@ -32,6 +32,16 @@ def outcomes(path):
     return results
 
 
+def messages(path):
+    """Failure message per test name, for checking why a test failed."""
+    found = {}
+    for test in ET.parse(path).getroot().findall("./{*}Results/{*}UnitTestResult"):
+        node = test.find("./{*}Output/{*}ErrorInfo/{*}Message")
+        if node is not None:
+            found[test.attrib["testName"]] = node.text or ""
+    return found
+
+
 def check(base, red, green, expected):
     original, broken, fixed = map(outcomes, (base, red, green))
     if not any(s == "Passed" for _, s in original) or any(s == "Failed" for _, s in original):
@@ -47,7 +57,7 @@ def check(base, red, green, expected):
     if not failures or not failures <= set(expected):
         raise ValueError("Expected failures only in the named new tests")
     if any(s == "Failed" for _, s in fixed):
-        raise ValueError("Upstream fix still fails")
+        raise ValueError("The fixed copy still fails")
     for name in expected:
         total = broken[name, "Passed"] + broken[name, "Failed"]
         if not total or fixed[name, "Passed"] != total:

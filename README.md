@@ -6,7 +6,7 @@ Can a coding agent repair a real .NET bug within a fixed time budget? We plan to
 
 | Study | Question | Status |
 |---|---|---|
-| [TCB-001 · Windows · Local](studies/001-windows-local/README.md) | Can a local model produce a verified fix on an RTX 4080? | Preparing the offline rehearsal |
+| [TCB-001 · Windows · Local](studies/001-windows-local/README.md) | Can a local model produce a verified fix on an RTX 4080? | Pilot preparation |
 | [TCB-002 · macOS · Local](studies/002-macos-local/README.md) | Can a base M5 with 24 GB repeat the same workload? | After TCB-001 |
 | [TCB-003 · macOS · GitHub Copilot](studies/003-macos-copilot/README.md) | Can a cloud model fix the same bug within the time budget? How many credits does it use? | Planned after TCB-002 |
 
@@ -14,7 +14,124 @@ Can a coding agent repair a real .NET bug within a fixed time budget? We plan to
 
 The owner selects the cases. The [paired plan](studies/pair.json) covers the two local studies and currently has zero active cases or models. TCB-003 has a separate cloud plan.
 
-Isolation remains unverified on both hosts. Apply the [safety checks](PROTOCOL.md#safety-and-isolation) for the current stage. Link the evidence for each host to its study.
+Verify isolation for each study configuration on each host. Apply the [safety checks](PROTOCOL.md#safety-and-isolation) for the current stage. Link the evidence for each host to its study.
+
+## Review a result
+
+This checkout provides the [case replay command](#replay-a-case), a [TRX report checker](#check-the-first-net-regression) and an [offline planner](#plan-and-compare). No measured case has been released yet. The replay command has been tested with synthetic packages, and it has graded one real .NET case on a Windows host with Docker Desktop. That case is not released. The by-hand steps have not been run.
+
+For a released case, start with the tagged study README. It should let you perform three checks.
+
+1. **Reproduce the defect.** Inspect the pinned source, test changes and build recipe before execution. Confirm that the original suite is stable and that the added tests fail on the stated assertions.
+2. **Check the fix.** Apply the reference fix and the submitted patch separately to fresh, isolated copies with the same tests. Compare individual outcomes, skips and process exits. Review the diff for unrelated edits, bypasses and hardcoded answers. This check should work without a model, GPU or access to the controller.
+3. **Check the account of the run.** Compare the frozen instructions and attempt budget with the recorded actions, timings, failures and disclosed omissions. Replaying a patch alone cannot establish who wrote it, how long it took or whether the agent ran tests.
+
+When reporting a discrepancy, include the release tag, case ID, command, expected and observed outcomes, and a redacted excerpt. See the [grading rules](PROTOCOL.md#grading) and [release policy](PROTOCOL.md#reporting-and-reproduction).
+
+### Replay a case
+
+You need Python 3.10+, Git and a local Docker engine. No model, GPU, agent or private file is involved.
+
+A case is one folder.
+
+| File | Contents | Where it comes from |
+|---|---|---|
+| `case.json` | Revisions, allowed paths, test target, expected failures, limits and the SHA-256 of every file below | Release |
+| `Dockerfile` and files it copies | Digest-pinned SDK and offline dependencies | Release |
+| `tests.patch` | Upstream test changes | Release |
+| `reference.patch` | Upstream production fix | Release |
+| `candidate.patch` | The agent's patch. A case without one carries an `attempt` record and its evidence file | Release |
+| `base.tar`, `head.tar` | `git archive` of the base and the upstream fix head | You create them. Never commit them |
+
+A minimal manifest follows. Replace the zeros with real commit IDs and file hashes.
+
+```json
+{
+  "schema": 1,
+  "case_id": "example",
+  "repository": "https://example.invalid/example.git",
+  "base": "0000000000000000000000000000000000000000",
+  "head": "0000000000000000000000000000000000000000",
+  "image": "tcb-case-example",
+  "allowed": "src/Example/.+\\.cs",
+  "test_paths": "tests/.+",
+  "project": "tests/Example.Tests/Example.Tests.csproj",
+  "framework": "net10.0",
+  "new_tests": ["Example.Tests.AcceptsExactLimit"],
+  "expected_failures": {"Example.Tests.AcceptsExactLimit": "Expected: True But was: False"},
+  "add_hosts": [],
+  "limits": {"timeout_s": 600, "cpus": 4, "memory": "6g", "pids": 512, "work": "2g"},
+  "files": {
+    "Dockerfile": "0000000000000000000000000000000000000000000000000000000000000000",
+    "base.tar": "0000000000000000000000000000000000000000000000000000000000000000",
+    "head.tar": "0000000000000000000000000000000000000000000000000000000000000000",
+    "tests.patch": "0000000000000000000000000000000000000000000000000000000000000000",
+    "reference.patch": "0000000000000000000000000000000000000000000000000000000000000000",
+    "candidate.patch": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
+```
+
+A matching recipe restores dependencies while building the image. Test runs then work without a network.
+
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk@sha256:<reviewed digest>
+ENV NUGET_PACKAGES=/opt/nuget
+ADD base.tar /tmp/src/
+RUN dotnet restore /tmp/src/tests/Example.Tests/Example.Tests.csproj && rm -rf /tmp/src
+RUN printf '<configuration><packageSources><clear /></packageSources></configuration>\n' > /NuGet.Config
+USER 10001:10001
+WORKDIR /work
+```
+
+**Prepare.** Restoring third-party dependencies runs third-party build logic and needs a network. Read the recipe first and follow [protocol B](PROTOCOL.md#safety-and-isolation). Clone the repository into `repo` beside the case folder, then create the two archives with these exact settings so their hashes match.
+
+    git -C repo -c core.autocrlf=false -c core.eol=lf -c tar.umask=0002 archive --format=tar -o ../case/base.tar <base>
+    git -C repo -c core.autocrlf=false -c core.eol=lf -c tar.umask=0002 archive --format=tar -o ../case/head.tar <head>
+    docker build --tag tcb-case-example case
+
+**Replay.** One command lists every input and the agent patch, then asks you to type the first 12 characters of the input digest. Without a terminal, review first and pass `--approve <digest>`.
+
+    python verify.py case
+
+It runs six fresh containers without network or host mounts. Files enter on stdin and reports leave on stdout.
+
+| Copy | Source and patches | Required |
+|---|---|---|
+| `base-1`, `base-2` | base | Identical results, no failures |
+| `red` | base + tests | The listed tests fail for the listed reasons. New tests that already pass are reported |
+| `head` | upstream fix head | Original results kept, all new tests pass |
+| `reference` | base + reference fix + tests | Same |
+| `candidate` | base + agent patch + tests | Same |
+
+Expected output of a matching case ends like this.
+
+    running candidate
+    technical: complete, tests: pass, review: pending
+    Records: verify-out/example-<time>-<random>
+    Automatic checks matched. A final pass still requires human review of the patch.
+
+| Exit | Meaning |
+|---|---|
+| 0 | All expected automatic checks matched. A person still decides the final pass |
+| 1 | The patch is outside its scope, does not apply, breaks the build or tests, or the attempt has no patch |
+| 3 | Incomplete: not approved, changed or missing input, unstable control, unexpected failure reason, stale or missing report, timeout or infrastructure error |
+
+`result.json` keeps the technical state, test verdict, process compliance and review separately. Replaying a patch cannot assess the agent's process, so this command always reports `not_assessed`. Reports are written by project code and remain untrusted input.
+
+**By hand.** Use a POSIX shell (on Windows use Git Bash and `export MSYS_NO_PATHCONV=1`). Repeat this for each row above with a new container, skipping the patches the row does not name.
+
+    docker run -d --name manual --network none --read-only --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --cpus 4 --memory 6g --tmpfs /tmp:rw,size=1g,mode=1777 --tmpfs /work:rw,uid=10001,gid=10001,size=2g -e HOME=/tmp tcb-case-example sleep 600
+    docker exec -i manual tar -xf - -C /work < case/base.tar
+    docker exec -i -w /work manual git apply - < case/candidate.patch
+    docker exec -i -w /work manual git apply - < case/tests.patch
+    docker exec -w /work manual dotnet restore tests/Example.Tests/Example.Tests.csproj
+    docker exec -w /work manual dotnet build tests/Example.Tests/Example.Tests.csproj -f net10.0 --no-restore
+    docker exec -w /work manual dotnet test tests/Example.Tests/Example.Tests.csproj -f net10.0 --no-build --no-restore --logger trx --results-directory /tmp/trx
+    docker exec manual tar -cf - -C /tmp/trx . > candidate-trx.tar
+    docker rm -f manual
+
+Then compare the reports with [the TRX checker](#check-the-first-net-regression).
 
 ## Related work
 

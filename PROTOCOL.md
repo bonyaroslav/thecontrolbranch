@@ -1,4 +1,4 @@
-# Bug repair protocol · draft 3
+# Bug repair protocol · draft 4
 
 Use the checks for the approved stage only. Record the date, host, outcome and evidence for each applicable check in the study record. Link to these rules instead of copying them. Recheck affected controls after changes to the image, harness, model settings or permissions. Stop if a required check fails or lacks evidence.
 
@@ -39,12 +39,16 @@ Use a fresh workspace, home, private OpenCode server and session per attempt wit
 
 ### Shared instruction
 
-> Fix the reported bug in production C# code. You may inspect the repository and run existing tests. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
+> Fix the reported bug in production C# code. You may inspect the repository. Run `<open test command>` before your first change and again after your last change. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
+
+Replace `<open test command>` with the exact command for the case. Freeze the resulting text and give it unchanged to both attempts of a pair. The test requirement applies to attempts frozen under this draft. Earlier attempts allowed tests without requiring them and are not re-judged.
 
 ## Grading
 
 - Inspect the complete patch before execution. Allow only reviewed regular production source files in scope. Reject symlinks, out-of-tree paths and changes to tests, builds or dependencies.
 - Grade in a separate clean offline sandbox with protected hidden and original tests. Check process exit, report freshness, discovery, assertions and baseline inventory. Treat program-generated reports as untrusted. Record extra boundary checks.
+- Replay grading with the [case replay command](README.md#replay-a-case), the same one a reviewer uses.
+- Record whether the agent followed the test instruction as confirmed, violated or unknown. A command line alone does not prove a test ran. Missing evidence is unknown. A run by the operator or grader never counts for the agent.
 - Record test and human verdicts separately. A **pass** requires all expected tests and original passing tests to pass, plus human review for hardcoded examples, bypasses and unrelated changes. Alternative correct implementations qualify.
 - Other outcomes are **fail**, **timeout**, **blocked** (agent or tool failure), **no_fit** (configuration cannot load) and **infra** (independent outage). Keep every attempt. Link any approved replacement to the original outage. Never silently reroll.
 
