@@ -2,7 +2,7 @@
 
 Can a local agent repair one real .NET regression on a Windows 11 PC with an RTX 4080 (16 GB VRAM), i7-10700 and 32 GB RAM within the agreed time limit?
 
-**Preparing the rehearsal.** One case, one model, one attempt. The [local plan](../pair.json) proposes 30 minutes. Case, model and final budget are pending.
+The [local plan](../pair.json) schedules two independent scored rounds per case and model on each host. Each round starts from a clean workspace and has its own 30-minute budget. Keep both outcomes regardless of the first result. Rehearsals are separate.
 
 ## Windows setup record
 

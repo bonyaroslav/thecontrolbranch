@@ -168,7 +168,7 @@ The check verifies test names, summary counters and outcomes. Supply every new t
 ### Plan and compare
 
 1. Complete [pair.json](studies/pair.json) after the applicable checks. Use the same file on both computers. Store the shared prompt, sampling parameters and tool permissions in shared_settings. Pin the sandbox image and limits. Keep CUDA or Metal settings and host metadata with each machine's evidence.
-2. Each case needs id, repository, base (40 hex), prompt, test_patch_sha256, test_command and preflight_evidence. Each model needs id, source, files_sha256 (ordered list of file digests) and settings. Use lowercase IDs. Keep evidence paths relative. The initial one round and 30-minute cap are provisional.
+2. Each case needs id, repository, base (40 hex), prompt, test_patch_sha256, test_command and preflight_evidence. Each model needs id, source, files_sha256 (ordered list of file digests) and settings. Use lowercase IDs. Keep evidence paths relative. The paired local plan uses two independent rounds per case and model with 30 minutes per round. Match the same round across hosts.
 3. Create empty tables and fill the actual outcomes and measurements after authorized runs. Store records locally until reviewed.
 
     python bench.py plan windows windows.csv

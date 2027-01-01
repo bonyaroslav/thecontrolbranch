@@ -2,7 +2,7 @@
   "suite": "csharp-fixes-v1",
   "cases": [],
   "models": [],
-  "rounds": 1,
+  "rounds": 2,
   "timeout_s": 1800,
   "context_tokens": null,
   "harness": "OpenCode",
