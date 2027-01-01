@@ -352,9 +352,9 @@ class ReviewerTests(unittest.TestCase):
         self.assertEqual("time limit", result["attempt"]["reason"])
         self.assertEqual(5, len(docker.runs))
 
-    def test_readme_example_is_a_valid_manifest(self):
-        readme = (Path(verify.__file__).parent / "README.md").read_text(encoding="utf-8")
-        block = readme.split("```json\n", 1)[1].split("```", 1)[0]
+    def test_verification_guide_example_is_a_valid_manifest(self):
+        guide = (Path(verify.__file__).parent / "VERIFYING.md").read_text(encoding="utf-8")
+        block = guide.split("```json\n", 1)[1].split("```", 1)[0]
         verify.check_manifest(json.loads(block))
 
 

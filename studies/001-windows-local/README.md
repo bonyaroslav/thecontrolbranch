@@ -1,18 +1,26 @@
-# TCB-001 · Windows · Local
+# Windows · RTX 4080
 
-Can a local agent repair one real .NET regression on a Windows 11 PC with an RTX 4080 (16 GB VRAM), i7-10700 and 32 GB RAM within the agreed time limit?
+**Rehearsal passed.** The agent edited code and ran tests on a practice task. Scoring on real bugs has yet to start.
 
-The [local plan](../pair.json) schedules two independent scored rounds per case and model on each host. Each round starts from a clean workspace and has its own 30-minute budget. Keep both outcomes regardless of the first result. Rehearsals are separate.
+We give each model two independent attempts per bug. Each starts in a fresh workspace with 30 minutes for the agent, including its tests. We keep both outcomes. Model loading and independent grading are timed separately.
 
-## Windows setup record
+| Rehearsal setup | Configuration |
+|---|---|
+| PC | Windows 11, Core i7-10700, 32 GB RAM |
+| GPU | RTX 4080, 16 GB VRAM, driver 621.47 |
+| Agent | OpenCode 2.7.0 |
+| Inference | llama.cpp b13632, CUDA 12, 32,768-token context |
 
-**Study PC** — Windows 11 x64, RTX 4080 16 GB, NVIDIA driver 621.47, Node.js 24.19.0 and npm 11.17.0. The tools below are for local inference only. The [offline rehearsal](../../README.md#first-checkpoint-on-windows) needs neither.
+[Grading rules](../../PROTOCOL.md#grading) · [Timing and comparison](../../VERIFYING.md#plan-and-compare) · [Mac study](../002-macos-local/README.md)
+
+<details>
+<summary>Windows runtime and file hashes</summary>
 
 ### llama.cpp b13632 · commit 63cce872a · CUDA 12
 
 Use the `llama-server` that LM Studio ships in its runtime `llama.cpp-win-x86_64-nvidia-cuda12-avx2` 2.90.0. LM Studio reports it as release b13632, commit [`63cce872a`](https://github.com/ggml-org/llama.cpp/commit/63cce872ae6c8e365c98fd04a39d48d7e88c8366). GitHub has no release with that tag. The server itself prints `build 1, commit 63cce87`, so compare the commit.
 
-Why this build — the official b13580 and b13880 archives matched their published SHA-256 values, but Smart App Control blocked their unsigned files on the study PC. The LM Studio server is signed by Element Labs Inc. and starts with that protection on. Rehearsals up to 1 January 2027 used the official b13368 with CUDA 13.5. No scored run had started.
+The first rehearsal used b13368. The 32K rehearsal used the signed LM Studio build above. These setup notes are for running inference. [Replaying a released patch](../../VERIFYING.md#replay-a-case) requires neither the agent nor the model.
 
 Install the runtime in LM Studio, then copy it with its CUDA libraries into a separate folder so that an LM Studio update cannot change it.
 
@@ -36,17 +44,4 @@ The device list should show the RTX 4080 as `CUDA0`. Expected SHA-256 values:
 | `llama.dll` | `9abd95801e68706fce24fba19b07e79e24f6ff898635443172419644c6920a23` |
 | `ggml-cuda.dll` | `fb56d0c2c783433f27ca12ee8b0fbe1090bc4ce3c640880dc4461ca5e709fc69` |
 
-### OpenCode 2.7.0
-
-The study PC was upgraded from 1.19.6. The fresh install below is untested. If migrating from the npm package `opencode-ai` 1.x, remove it first with `npm uninstall -g opencode-ai`.
-
-```powershell
-npm install -g @opencode/cli@2.7.0
-opencode --version
-```
-
-Expect `opencode v2.7.0`. The installed CLI lists `stats`, `run -m` and `--format json`.
-
-## Measurements
-
-Follow the [shared protocol](../../PROTOCOL.md) and [timing rules](../../README.md#plan-and-compare). Record the Windows build, driver, GPU placement, launch commands, context, sampling tool and interval. Keep the PC plugged in. Record free memory before load, peak RAM and dedicated VRAM, and average CPU and GPU load. Preserve the frozen inputs for macOS.
+</details>

@@ -4,7 +4,7 @@ Use the checks for the approved stage only. Record the date, host, outcome and e
 
 ## Safety and isolation
 
-**A · Built-in rehearsal only.** Follow the [Windows checkpoint](README.md#first-checkpoint-on-windows) once after approval. Verify the local engine and cached image first. The toy checks selected container constraints. Passing it gives no clearance to build third-party code or start an agent.
+**A · Built-in rehearsal only.** Follow the [Windows checkpoint](VERIFYING.md#first-checkpoint-on-windows) once after approval. Verify the local engine and cached image first. The toy checks selected container constraints. Passing it gives no clearance to build third-party code or start an agent.
 
 **B · Before opening, restoring or building third-party code**
 
@@ -29,7 +29,7 @@ Example Linux-container options for an **offline verifier** using a prepared ima
 1. Record the repository, full base and PR head commit IDs and selection rationale. Pin the image digest, SDK, framework, dependencies, test runner and offline command. Use one test target. Save fresh reports, counts and process exits for each invocation.
 2. Run the existing suite twice on clean base copies. Require consistent discovery, outcomes and skips with no failures. Stop on instability.
 3. Extract and hash the upstream test changes separately from the production repair. Apply only the tests to the base. With an empty production patch, verify the named tests run and fail on the intended assertion. Build errors and missing tests disqualify the case.
-4. Verify the PR head passes the hidden and original tests. Replay the known fix through the same export and import route as an agent patch and require both suites to pass. Check that capture retains a new source file and rejects a test edit. See [TRX verification](README.md#check-the-first-net-regression).
+4. Verify the PR head passes the hidden and original tests. Replay the known fix through the same export and import route as an agent patch and require both suites to pass. Check that capture retains a new source file and rejects a test edit. See [TRX verification](VERIFYING.md#check-the-first-net-regression).
 
 ## Running the agent
 
@@ -47,7 +47,7 @@ Replace `<open test command>` with the exact command for the case. Freeze the re
 
 - Inspect the complete patch before execution. Allow only reviewed regular production source files in scope. Reject symlinks, out-of-tree paths and changes to tests, builds or dependencies.
 - Grade in a separate clean offline sandbox with protected hidden and original tests. Check process exit, report freshness, discovery, assertions and baseline inventory. Treat program-generated reports as untrusted. Record extra boundary checks.
-- Replay grading with the [case replay command](README.md#replay-a-case), the same one a reviewer uses.
+- Replay grading with the [case replay command](VERIFYING.md#replay-a-case), the same one a reviewer uses.
 - Record whether the agent followed the test instruction as confirmed, violated or unknown. A command line alone does not prove a test ran. Missing evidence is unknown. A run by the operator or grader never counts for the agent.
 - Record test and human verdicts separately. A **pass** requires all expected tests and original passing tests to pass, plus human review for hardcoded examples, bypasses and unrelated changes. Alternative correct implementations qualify.
 - Other outcomes are **fail**, **timeout**, **blocked** (agent or tool failure), **no_fit** (configuration cannot load) and **infra** (independent outage). Keep every attempt. Link any approved replacement to the original outage. Never silently reroll.
