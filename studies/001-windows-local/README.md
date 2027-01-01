@@ -8,26 +8,33 @@ The [local plan](../pair.json) schedules two independent scored rounds per case 
 
 **Study PC** — Windows 11 x64, RTX 4080 16 GB, NVIDIA driver 621.47, Node.js 24.19.0 and npm 11.17.0. The tools below are for local inference only. The [offline rehearsal](../../README.md#first-checkpoint-on-windows) needs neither.
 
-### llama.cpp b13368 · CUDA 13.5
+### llama.cpp b13632 · commit 63cce872a · CUDA 12
 
-Use a CUDA 13.5-compatible NVIDIA driver and the Visual C++ x64 runtime. The two prebuilt archives include the CUDA runtime, so the CUDA Toolkit is optional. The original installation script checked both archive hashes. To repeat the setup in PowerShell, download both files and compare their SHA-256 values with the [b13368 release](https://github.com/ggml-org/llama.cpp/releases/tag/b13368).
+Use the `llama-server` that LM Studio ships in its runtime `llama.cpp-win-x86_64-nvidia-cuda12-avx2` 2.90.0. LM Studio reports it as release b13632, commit [`63cce872a`](https://github.com/ggml-org/llama.cpp/commit/63cce872ae6c8e365c98fd04a39d48d7e88c8366). GitHub has no release with that tag. The server itself prints `build 1, commit 63cce87`, so compare the commit.
 
-```powershell
-$release = 'https://github.com/ggml-org/llama.cpp/releases/download/b13368'
-curl.exe -fL -o "$env:TEMP\llama.zip" "$release/llama-b13368-bin-win-cuda-13.5-x64.zip"
-curl.exe -fL -o "$env:TEMP\cudart.zip" "$release/cudart-llama-bin-win-cuda-13.5-x64.zip"
-Get-FileHash -Algorithm SHA256 -LiteralPath "$env:TEMP\llama.zip", "$env:TEMP\cudart.zip"
-```
+Why this build — the official b13580 and b13880 archives matched their published SHA-256 values, but Smart App Control blocked their unsigned files on the study PC. The LM Studio server is signed by Element Labs Inc. and starts with that protection on. Rehearsals up to 1 January 2027 used the official b13368 with CUDA 13.5. No scored run had started.
 
-Once both hashes match, extract into the same folder. The device list should show the RTX 4080 as `CUDA0`.
+Install the runtime in LM Studio, then copy it with its CUDA libraries into a separate folder so that an LM Studio update cannot change it.
 
 ```powershell
-$llamaDir = 'C:\Tools\llama-b13368'
-New-Item -ItemType Directory -Force -Path $llamaDir
-Expand-Archive "$env:TEMP\llama.zip" -DestinationPath $llamaDir -Force
-Expand-Archive "$env:TEMP\cudart.zip" -DestinationPath $llamaDir -Force
+$backends = "$env:USERPROFILE\.lmstudio\extensions\backends"
+$llamaDir = 'C:\Tools\llama-b13632-63cce872a'
+New-Item -ItemType Directory -Path $llamaDir
+Copy-Item "$backends\llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.90.0\*" $llamaDir
+Copy-Item "$backends\vendor\win-llama-cuda12-vendor-v2\*.dll" $llamaDir
+Get-FileHash -Algorithm SHA256 "$llamaDir\llama-server.exe", "$llamaDir\llama-server-impl.dll", "$llamaDir\llama.dll", "$llamaDir\ggml-cuda.dll"
+& "$llamaDir\llama-server.exe" --version
 & "$llamaDir\llama-server.exe" --list-devices
 ```
+
+The device list should show the RTX 4080 as `CUDA0`. Expected SHA-256 values:
+
+| File | SHA-256 |
+|---|---|
+| `llama-server.exe` | `6a97fc6ba80fd02805b7ee2e9501a19ca26f5cc3088da7f4d12e2eb93aa6f532` |
+| `llama-server-impl.dll` | `71de0e54db84b8b82bab378a40281df257d528b14adbcf4013739a395516ba53` |
+| `llama.dll` | `9abd95801e68706fce24fba19b07e79e24f6ff898635443172419644c6920a23` |
+| `ggml-cuda.dll` | `fb56d0c2c783433f27ca12ee8b0fbe1090bc4ce3c640880dc4461ca5e709fc69` |
 
 ### OpenCode 2.7.0
 
