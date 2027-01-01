@@ -39,7 +39,7 @@ Use a fresh workspace, home, private OpenCode server and session per attempt wit
 
 ### Shared instruction
 
-> Fix the reported bug in production C# code. You may inspect the repository. Run `<open test command>` before your first change and again after your last change. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
+> Fix the reported bug in production C# code. You may inspect the repository. Run `<open test command>` before your first change and again after your last change. For both runs use the shell tool with timeout=240000 (milliseconds) and background=false. Wait for each run to finish before editing or finishing the task. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
 
 Replace `<open test command>` with the exact command for the case. Freeze the resulting text and give it unchanged to both attempts of a pair. The test requirement applies to attempts frozen under this draft. Earlier attempts allowed tests without requiring them and are not re-judged.
 
