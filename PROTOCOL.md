@@ -22,7 +22,7 @@ Example Linux-container options for an **offline verifier** using a prepared ima
 
 - Separate controller, agent and offline grader. Only the controller holds the study and answers. Give the agent a history-free base, the shared instruction and the case prompt. Exclude remotes, revealing release notes, hidden tests, other attempts and host credentials. Record filtering. Inspect repository instructions as untrusted text and disable unapproved configuration, plugins, MCP, hooks and background services.
 - Keep local inference on the host. A network-disabled container cannot call it directly. For [GitHub Copilot](studies/003-macos-copilot/README.md#cloud-preflight), complete the cloud checks first. Restrict the relay to the approved model API. Exclude redirects, arbitrary destinations, files and management routes. Keep builds offline.
-- On a toy task, prove the allowed request works and access to a second service, the internet, host services and private markers fails. Verify reading, editing, testing and patch transfer. Confirm timeout stops the entire workspace and child processes. Stop if these boundaries cannot be demonstrated.
+- Use automated isolation probes and the existing harness controls to verify the allowed route, blocked external access, editing, testing, patch transfer and cleanup. Confirm timeout stops the workspace and children. Stop if isolation is unproven. No separate model rehearsal or admission report is required for a pair.
 
 ## Preparing a regression
 

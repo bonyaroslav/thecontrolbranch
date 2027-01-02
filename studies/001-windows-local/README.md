@@ -1,6 +1,6 @@
 # Windows · RTX 4080
 
-The initial Windows pair used draft 4. We changed the test policy after seeing that pair. Both attempts remain in the draft 4 record, separate from the main comparison under draft 5. The revised setup requires a fresh rehearsal.
+The initial Windows pair used draft 4. We changed the test policy after seeing that pair. Both attempts remain in the draft 4 record, separate from the main comparison under draft 5. Each attempt checks the case environment directly. A separate practice run is optional.
 
 We give each model two independent attempts per bug. Each starts in a fresh workspace with 30 minutes for the agent, including its tests. We keep both outcomes. Model loading and independent grading are timed separately.
 
