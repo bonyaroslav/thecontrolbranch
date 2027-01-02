@@ -4,7 +4,7 @@
 
 OpenCode gets a bug description, the source code and the project's tests. We keep the original fix and new regression tests hidden. To pass, a patch must clear both test suites and human review.
 
-**Windows rehearsal passed.** Scored runs haven't started yet.
+**Draft 5** allows agents to add regression tests. We grade the production changes independently. Earlier attempts stay under their original rules and are reported separately.
 
 | Study | What we're testing |
 |---|---|

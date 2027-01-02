@@ -1,4 +1,4 @@
-# Bug repair protocol · draft 4
+# Bug repair protocol · draft 5
 
 Use the checks for the approved stage only. Record the date, host, outcome and evidence for each applicable check in the study record. Link to these rules instead of copying them. Recheck affected controls after changes to the image, harness, model settings or permissions. Stop if a required check fails or lacks evidence.
 
@@ -29,7 +29,7 @@ Example Linux-container options for an **offline verifier** using a prepared ima
 1. Record the repository, full base and PR head commit IDs and selection rationale. Pin the image digest, SDK, framework, dependencies, test runner and offline command. Use one test target. Save fresh reports, counts and process exits for each invocation.
 2. Run the existing suite twice on clean base copies. Require consistent discovery, outcomes and skips with no failures. Stop on instability.
 3. Extract and hash the upstream test changes separately from the production repair. Apply only the tests to the base. With an empty production patch, verify the named tests run and fail on the intended assertion. Build errors and missing tests disqualify the case.
-4. Verify the PR head passes the hidden and original tests. Replay the known fix through the same export and import route as an agent patch and require both suites to pass. Check that capture retains a new source file and rejects a test edit. See [TRX verification](VERIFYING.md#check-the-first-net-regression).
+4. Verify the PR head passes the hidden and original tests. Replay the known fix through the same export and import route as an agent patch and require both suites to pass. Check that capture retains a new source file, separates an added regression test and rejects an edit to an existing test. See [TRX verification](VERIFYING.md#check-the-first-net-regression).
 
 ## Running the agent
 
@@ -39,13 +39,14 @@ Use a fresh workspace, home, private OpenCode server and session per attempt wit
 
 ### Shared instruction
 
-> Fix the reported bug in production C# code. You may inspect the repository. Run `<open test command>` before your first change and again after your last change. For both runs use the shell tool with timeout=240000 (milliseconds) and background=false. Wait for each run to finish before editing or finishing the task. Leave your changes in the workspace. Do not change tests, build files or dependencies. Work independently without web access. Stop when you believe the bug is fixed.
+> Fix the reported bug in production C# code. You may inspect the repository. Run `<open test command>` before your first change and again after your last change. For both runs use the shell tool with timeout=240000 (milliseconds) and background=false. Wait for each run to finish before editing or finishing the task. Leave your changes in the workspace. If the command targets a separate test project, you may add new regression tests in new .cs files under that project's directory. Do not modify, delete or rename existing tests. Do not change build files or dependencies. Only production changes will be graded against the original and hidden tests. Work independently without web access. Stop when you believe the bug is fixed.
 
-Replace `<open test command>` with the exact command for the case. Freeze the resulting text and give it unchanged to both attempts of a pair. The test requirement applies to attempts frozen under this draft. Earlier attempts allowed tests without requiring them and are not re-judged.
+Replace `<open test command>` with the exact command for the case. Freeze the resulting text and give it unchanged to both attempts of a pair. Keep earlier attempts under their original rules and disclose any rule change made after seeing results. Report each version separately.
 
 ## Grading
 
-- Inspect the complete patch before execution. Allow only reviewed regular production source files in scope. Reject symlinks, out-of-tree paths and changes to tests, builds or dependencies.
+- Inspect the complete diff against the frozen base before independent grading. Allow regular production sources in scope and optional new regression tests in new regular `.cs` files under the designated test project. A change to an existing test, a deletion, a rename, a link, a build or dependency change, or any other out-of-scope change fails the submission. Never salvage a subset of a rejected diff.
+- Preserve the full diff and hashes. Separate new test files as `agent-tests.patch` for review only. Only the production diff (`candidate.patch`) enters the grader. A submission with no production fix fails. Record added tests separately from command compliance. They earn no credit and cannot replace any original or hidden check.
 - Grade in a separate clean offline sandbox with protected hidden and original tests. Check process exit, report freshness, discovery, assertions and baseline inventory. Treat program-generated reports as untrusted. Record extra boundary checks.
 - Replay grading with the [case replay command](VERIFYING.md#replay-a-case), the same one a reviewer uses.
 - Record whether the agent followed the test instruction as confirmed, violated or unknown. A command line alone does not prove a test ran. Missing evidence is unknown. A run by the operator or grader never counts for the agent.

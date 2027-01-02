@@ -9,8 +9,10 @@ Run commands from the repository root. The [offline checks](#offline-tools) work
 For a released case, start with the tagged study README. It should let you perform three checks.
 
 1. **Reproduce the defect.** Inspect the pinned source, test changes and build recipe before execution. Confirm that the original suite is stable and that the added tests fail on the stated assertions.
-2. **Check the fix.** Apply the reference fix and the submitted patch separately to fresh, isolated copies with the same tests. Compare individual outcomes, skips and process exits. Review the diff for unrelated edits, bypasses and hardcoded answers. This check should work without a model, GPU or access to the controller.
+2. **Check the fix.** Apply the reference fix and the submitted production patch separately to fresh, isolated copies with the same tests. Compare individual outcomes, skips and process exits. Review the diff for unrelated edits, bypasses and hardcoded answers. This check should work without a model, GPU or access to the controller.
 3. **Check the account of the run.** Compare the frozen instructions and attempt budget with the recorded actions, timings, failures and disclosed omissions. Replaying a patch alone cannot establish who wrote it, how long it took or whether the agent ran tests.
+
+Under draft 5, review any new agent tests separately. When the complete Git diff is available, use `verify.split_submission(diff_bytes, case["allowed"], case["test_paths"], case["project"])` to reproduce the production and test diffs. Confirm additions against the base and compare hashes. Keep the full diff and agent tests outside the replay package. The verifier still rejects test paths in `candidate.patch`.
 
 When reporting a discrepancy, include the release tag, case ID, command, expected and observed outcomes, and a redacted excerpt. See the [grading rules](PROTOCOL.md#grading) and [release policy](PROTOCOL.md#reporting-and-reproduction).
 

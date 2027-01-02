@@ -182,6 +182,27 @@ def check_patch(data, allowed, test_paths, tests=False):
     return found
 
 
+def split_submission(data, allowed, test_paths, project):
+    """Partition a complete controller-generated diff. Grading still takes production only."""
+    files = patch_files(data)  # Reject duplicates, deletions and unsupported headers across the whole diff.
+    chunks = re.split(rb"(?m)^(?=diff --git )", data)[1:]
+    production, additions = [], []
+    root = project.rpartition("/")[0]
+    for (path, kind), chunk in zip(files, chunks, strict=True):
+        if re.fullmatch(test_paths, path):
+            if not (root and path.startswith(root + "/") and path.endswith(".cs") and kind == "added"):
+                raise PatchError(f"{path}: only new C# tests under {root}/ are allowed")
+            additions.append(chunk)
+        else:
+            production.append(chunk)
+    fix, tests = b"".join(production), b"".join(additions)
+    if fix:
+        check_patch(fix, allowed, test_paths)
+    if tests:
+        check_patch(tests, allowed, test_paths, tests=True)
+    return fix, tests
+
+
 def check_archive(name, data, commit):
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:

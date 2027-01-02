@@ -359,6 +359,26 @@ class ReviewerTests(unittest.TestCase):
 
 
 class PatchTests(unittest.TestCase):
+    def test_split_preserves_bytes_and_never_relaxes_grader_scope(self):
+        fix = diff("src/A.cs", new="diff --git a/p b/p\r")
+        extra = created("tests/Unit/Parsing/Regression.cs")
+        other = created("src/B.cs")
+        args = (r"src/.+\.cs", "tests/.+", "tests/Unit/Unit.csproj")
+        self.assertEqual((fix + other, extra), verify.split_submission(fix + extra + other, *args))
+        self.assertEqual((fix, b""), verify.split_submission(fix, *args))
+        self.assertEqual((b"", extra), verify.split_submission(extra, *args))
+        with self.assertRaises(verify.PatchError):
+            verify.check_patch(fix + extra, *args[:2])
+
+    def test_forbidden_changes_cannot_be_filtered_out(self):
+        extra = created("tests/Unit/Regression.cs")
+        for bad in (diff("tests/Unit/Original.cs"), created("tests/Other/A.cs"),
+                    created("tests/Unit/obj/A.cs"), created("tests/Unit/A.csproj"),
+                    created("tests/Unit/../A.cs"), created("tests/Unit/A.cs", "120000"),
+                    extra + extra, extra + b"bad\n", diff("Directory.Build.props")):
+            with self.subTest(bad=bad), self.assertRaises(verify.PatchError):
+                verify.split_submission(diff("src/A.cs") + bad, r"src/.+\.cs", "tests/.+", "tests/Unit/U.csproj")
+
     def test_real_git_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             git = lambda *a: subprocess.run(

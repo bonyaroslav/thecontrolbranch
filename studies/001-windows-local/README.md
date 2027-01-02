@@ -1,6 +1,6 @@
 # Windows · RTX 4080
 
-**Rehearsal passed.** The agent edited code and ran tests on a practice task. Scoring on real bugs has yet to start.
+The initial Windows pair used draft 4. We changed the test policy after seeing that pair. Both attempts remain in the draft 4 record, separate from the main comparison under draft 5. The revised setup requires a fresh rehearsal.
 
 We give each model two independent attempts per bug. Each starts in a fresh workspace with 30 minutes for the agent, including its tests. We keep both outcomes. Model loading and independent grading are timed separately.
 
